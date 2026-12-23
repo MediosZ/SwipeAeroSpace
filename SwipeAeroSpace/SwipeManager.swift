@@ -195,6 +195,13 @@ extension Result {
     }
 }
 
+/// Whether a gesture has focused the monitor under the cursor. Each gesture has
+/// its own, since its steps can still be queued when the next one starts.
+/// Only touched on the work queue.
+private final class GestureFocus {
+    var done = false
+}
+
 class SwipeManager {
     // user settings
     @ConfigStorage("threshold") private var swipeThreshold: Double = 1.0
@@ -230,7 +237,7 @@ class SwipeManager {
     private var swipeAxis: SwipeAxis = .undecided
     private var activeFingerCount: Int = 0
     private var gestureModifiers: NSEvent.ModifierFlags = []
-    private var gestureFocusDone: Bool = false
+    private var gestureFocus = GestureFocus()
     private var socket: Socket? = nil
     private var readBuffer = Data()
     private var protocolVersion: Int = 1
@@ -1147,12 +1154,13 @@ class SwipeManager {
                     let stepsToFire = abs(delta)
                     firedPosition = targetPosition
                     let modifiers = gestureModifiers
+                    let focus = gestureFocus
 
                     let workItem = DispatchWorkItem { [weak self] in
                         guard let self = self else { return }
 
                         // Focus the workspace under the cursor once per gesture
-                        if !self.gestureFocusDone {
+                        if !focus.done {
                             let res = self.runCommand(
                                 args: ["list-workspaces", "--monitor", "mouse", "--visible"],
                                 stdin: ""
@@ -1160,7 +1168,7 @@ class SwipeManager {
                             if let mouseWs = try? res.get() {
                                 _ = self.runCommand(args: ["workspace", mouseWs], stdin: "")
                             }
-                            self.gestureFocusDone = true
+                            focus.done = true
                         }
 
                         // Fire only the lean next/prev calls
@@ -1189,7 +1197,7 @@ class SwipeManager {
         swipeAxis = .undecided
         activeFingerCount = 0
         gestureModifiers = []
-        gestureFocusDone = false
+        gestureFocus = GestureFocus()
         prevTouchPositions.removeAll()
     }
 
