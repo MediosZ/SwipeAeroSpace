@@ -230,7 +230,6 @@ class SwipeManager {
     private var activeFingerCount: Int = 0
     private var gestureModifiers: NSEvent.ModifierFlags = []
     private var gestureFocusDone: Bool = false
-    private var pendingSwipeWork: DispatchWorkItem? = nil
     private var socket: Socket? = nil
     private var readBuffer = Data()
     private var protocolVersion: Int = 1
@@ -1145,9 +1144,6 @@ class SwipeManager {
                     firedPosition = targetPosition
                     let modifiers = gestureModifiers
 
-                    // Cancel any pending work so we don't overshoot
-                    pendingSwipeWork?.cancel()
-
                     let workItem = DispatchWorkItem { [weak self] in
                         guard let self = self else { return }
 
@@ -1175,7 +1171,6 @@ class SwipeManager {
                             }
                         }
                     }
-                    pendingSwipeWork = workItem
                     workQueue.async(execute: workItem)
                 }
             }
