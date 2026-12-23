@@ -1139,7 +1139,7 @@ class SwipeManager {
                 let rawPosition = swipePosition(
                     distance: accDisX,
                     threshold: internalThreshold,
-                    multiplier: max(Float(stepMultiplier), 0.1)
+                    multiplier: Float(stepMultiplier)
                 )
                 let targetPosition = max(-maxSteps, min(maxSteps, rawPosition))
                 let delta = targetPosition - firedPosition
