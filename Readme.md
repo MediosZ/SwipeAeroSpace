@@ -55,6 +55,8 @@ Swipe horizontally with three (or four) fingers to move between workspaces:
   workspace relative to it
 - **Multi-workspace swipe** — a longer swipe jumps several workspaces in one
   gesture, up to a configurable maximum (2–9 steps)
+- **Extra step distance** — how much further to swipe for each workspace after
+  the first, so the first switch can be light without overshooting
 
 ## Modifier Gestures
 
@@ -120,6 +122,7 @@ skip-empty = false
 fingers = "Three"               # "Three" or "Four"
 multiSwipe = true
 maxSteps = 5                     # Integer from 2 through 9
+stepMultiplier = 1.0             # Any finite number greater than zero
 swipeUpOverview = true
 swipeUpFingers = "Three"         # "Three" or "Four"
 show-empty-workspaces = false

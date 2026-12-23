@@ -199,7 +199,7 @@ class SwipeManager {
     // user settings
     @ConfigStorage("threshold") private var swipeThreshold: Double = 1.0
     // Clamp to 0.1 so a zero/negative sensitivity can't produce a zero
-    // threshold — Int(accDisX / threshold) would trap on inf/NaN.
+    // threshold — dividing by it would trap on inf/NaN.
     private var internalThreshold: Float { max(Float(swipeThreshold), 0.1) * 0.05 }
     @ConfigStorage("wrap") private var wrapWorkspace: Bool = false
     @ConfigStorage("natural") private var naturalSwipe: Bool = true
@@ -207,6 +207,7 @@ class SwipeManager {
     @ConfigStorage("fingers") private var fingers: String = "Three"
     @ConfigStorage("multiSwipe") private var multiSwipeEnabled: Bool = true
     @ConfigStorage("maxSteps") private var maxSteps: Int = 5
+    @ConfigStorage("stepMultiplier") private var stepMultiplier: Double = 1.0
     @ConfigStorage("swipeUpOverview") private var swipeUpOverviewEnabled: Bool = true
     @ConfigStorage("swipeUpFingers") private var swipeUpFingers: String = "Three"
     @ConfigStorage("show-empty-workspaces") private var showEmptyWorkspaces: Bool = false
@@ -1128,8 +1129,11 @@ class SwipeManager {
             // and only when the active finger count matches the configured
             // finger count (mirrors the guard on the vertical/overview path).
             if swipeAxis == .horizontal && multiSwipeEnabled && activeFingerCount == hFingerCount {
-                let threshold = internalThreshold
-                let rawPosition = Int(accDisX / threshold)
+                let rawPosition = swipePosition(
+                    distance: accDisX,
+                    threshold: internalThreshold,
+                    multiplier: max(Float(stepMultiplier), 0.1)
+                )
                 let targetPosition = max(-maxSteps, min(maxSteps, rawPosition))
                 let delta = targetPosition - firedPosition
 

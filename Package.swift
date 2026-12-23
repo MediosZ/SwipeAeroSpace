@@ -18,7 +18,7 @@ let package = Package(
                 "WorkspaceOverlayView.swift",
             ],
             sources: [
-                "Configuration.swift", "ConfigStorage.swift", "OverviewSelection.swift",
+                "Configuration.swift", "ConfigStorage.swift", "OverviewSelection.swift", "SwipePosition.swift",
                 "TouchDeviceRecovery.swift",
             ]
         ),
