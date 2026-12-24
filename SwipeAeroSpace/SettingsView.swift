@@ -11,6 +11,7 @@ struct SettingsView: View {
     @ConfigStorage("fingers") private var fingers: String = "Three"
     @ConfigStorage("multiSwipe") private var multiSwipeEnabled: Bool = true
     @ConfigStorage("maxSteps") private var maxSteps: Int = 5
+    @ConfigStorage("stepMultiplier") private var stepMultiplier: Double = 1.0
     @ConfigStorage("swipeUpOverview") private var swipeUpOverviewEnabled: Bool = true
     @ConfigStorage("swipeUpFingers") private var swipeUpFingers: String = "Three"
     @ConfigStorage("show-empty-workspaces") private var showEmptyWorkspaces: Bool = false
@@ -144,6 +145,21 @@ struct SettingsView: View {
                             step: 1
                         )
                         .frame(maxWidth: 140)
+                    }
+
+                    settingRow(
+                        key: "stepMultiplier",
+                        title: "Extra Step Distance",
+                        description: "Travel for each workspace after the first, relative to the first. Default: 1.0"
+                    ) {
+                        TextField(
+                            "Extra Step Distance",
+                            value: $stepMultiplier,
+                            formatter: numberFormatter,
+                            prompt: Text("1.0")
+                        )
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 80)
                     }
                 }
             }

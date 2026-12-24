@@ -195,11 +195,18 @@ extension Result {
     }
 }
 
+/// Whether a gesture has focused the monitor under the cursor. Each gesture has
+/// its own, since its steps can still be queued when the next one starts.
+/// Only touched on the work queue.
+private final class GestureFocus {
+    var done = false
+}
+
 class SwipeManager {
     // user settings
     @ConfigStorage("threshold") private var swipeThreshold: Double = 1.0
     // Clamp to 0.1 so a zero/negative sensitivity can't produce a zero
-    // threshold — Int(accDisX / threshold) would trap on inf/NaN.
+    // threshold — dividing by it would trap on inf/NaN.
     private var internalThreshold: Float { max(Float(swipeThreshold), 0.1) * 0.05 }
     @ConfigStorage("wrap") private var wrapWorkspace: Bool = false
     @ConfigStorage("natural") private var naturalSwipe: Bool = true
@@ -207,6 +214,7 @@ class SwipeManager {
     @ConfigStorage("fingers") private var fingers: String = "Three"
     @ConfigStorage("multiSwipe") private var multiSwipeEnabled: Bool = true
     @ConfigStorage("maxSteps") private var maxSteps: Int = 5
+    @ConfigStorage("stepMultiplier") private var stepMultiplier: Double = 1.0
     @ConfigStorage("swipeUpOverview") private var swipeUpOverviewEnabled: Bool = true
     @ConfigStorage("swipeUpFingers") private var swipeUpFingers: String = "Three"
     @ConfigStorage("show-empty-workspaces") private var showEmptyWorkspaces: Bool = false
@@ -229,8 +237,7 @@ class SwipeManager {
     private var swipeAxis: SwipeAxis = .undecided
     private var activeFingerCount: Int = 0
     private var gestureModifiers: NSEvent.ModifierFlags = []
-    private var gestureFocusDone: Bool = false
-    private var pendingSwipeWork: DispatchWorkItem? = nil
+    private var gestureFocus = GestureFocus()
     private var socket: Socket? = nil
     private var readBuffer = Data()
     private var protocolVersion: Int = 1
@@ -1129,8 +1136,11 @@ class SwipeManager {
             // and only when the active finger count matches the configured
             // finger count (mirrors the guard on the vertical/overview path).
             if swipeAxis == .horizontal && multiSwipeEnabled && activeFingerCount == hFingerCount {
-                let threshold = internalThreshold
-                let rawPosition = Int(accDisX / threshold)
+                let rawPosition = swipePosition(
+                    distance: accDisX,
+                    threshold: internalThreshold,
+                    multiplier: Float(stepMultiplier)
+                )
                 let targetPosition = max(-maxSteps, min(maxSteps, rawPosition))
                 let delta = targetPosition - firedPosition
 
@@ -1144,15 +1154,13 @@ class SwipeManager {
                     let stepsToFire = abs(delta)
                     firedPosition = targetPosition
                     let modifiers = gestureModifiers
-
-                    // Cancel any pending work so we don't overshoot
-                    pendingSwipeWork?.cancel()
+                    let focus = gestureFocus
 
                     let workItem = DispatchWorkItem { [weak self] in
                         guard let self = self else { return }
 
                         // Focus the workspace under the cursor once per gesture
-                        if !self.gestureFocusDone {
+                        if !focus.done {
                             let res = self.runCommand(
                                 args: ["list-workspaces", "--monitor", "mouse", "--visible"],
                                 stdin: ""
@@ -1160,7 +1168,7 @@ class SwipeManager {
                             if let mouseWs = try? res.get() {
                                 _ = self.runCommand(args: ["workspace", mouseWs], stdin: "")
                             }
-                            self.gestureFocusDone = true
+                            focus.done = true
                         }
 
                         // Fire only the lean next/prev calls
@@ -1175,7 +1183,6 @@ class SwipeManager {
                             }
                         }
                     }
-                    pendingSwipeWork = workItem
                     workQueue.async(execute: workItem)
                 }
             }
@@ -1190,7 +1197,7 @@ class SwipeManager {
         swipeAxis = .undecided
         activeFingerCount = 0
         gestureModifiers = []
-        gestureFocusDone = false
+        gestureFocus = GestureFocus()
         prevTouchPositions.removeAll()
     }
 

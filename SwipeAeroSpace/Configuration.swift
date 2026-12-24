@@ -196,7 +196,7 @@ final class Configuration: ObservableObject {
                 case "wrap", "natural", "skip-empty", "multiSwipe", "swipeUpOverview",
                      "show-empty-workspaces":
                     values[key.stringValue] = try container.decode(Bool.self, forKey: key)
-                case "threshold":
+                case "threshold", "stepMultiplier":
                     let value: Double
                     if let integer = try? container.decode(Int.self, forKey: key) {
                         value = Double(integer)
@@ -204,7 +204,7 @@ final class Configuration: ObservableObject {
                         value = try container.decode(Double.self, forKey: key)
                     }
                     guard value.isFinite && value > 0 else {
-                        throw invalid("threshold must be a finite number greater than zero")
+                        throw invalid("\(key.stringValue) must be a finite number greater than zero")
                     }
                     values[key.stringValue] = value
                 case "maxSteps":

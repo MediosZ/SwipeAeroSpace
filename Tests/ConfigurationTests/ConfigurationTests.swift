@@ -67,6 +67,7 @@ final class ConfigurationTests: XCTestCase {
         fingers = 'Four'
         multiSwipe = false
         maxSteps = 9
+        stepMultiplier = 5
         swipeUpOverview = false
         swipeUpFingers = "Three"
         show-empty-workspaces = true
@@ -74,9 +75,10 @@ final class ConfigurationTests: XCTestCase {
         nextWorkspaceShortcut = "⌘⇧]"
         prevWorkspaceShortcut = "⌃⌥⇧["
         """)
-        XCTAssertEqual(values.count, 13)
+        XCTAssertEqual(values.count, 14)
         XCTAssertEqual(values["threshold"] as? Double, 1.0)
         XCTAssertEqual(values["maxSteps"] as? Int, 9)
+        XCTAssertEqual(values["stepMultiplier"] as? Double, 5.0)
         XCTAssertEqual(values["fingers"] as? String, "Four")
         XCTAssertEqual(
             values["toggleOverviewShortcut"] as? ShortcutSpec,

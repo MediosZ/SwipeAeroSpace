@@ -42,6 +42,12 @@ multiSwipe = true
 # Only used while multiSwipe is enabled.
 maxSteps = 5
 
+# Travel for each workspace after the first, relative to the first. Must be
+# greater than zero, and values below 0.1 act as 0.1. For example, threshold = 0.6 with
+# stepMultiplier = 5.0 gives a light first switch and deliberate further ones.
+# Only used while multiSwipe is enabled.
+stepMultiplier = 1.0
+
 # --- Workspace overview --------------------------------------------------
 
 # Swipe up to open the full-screen workspace overview.
