@@ -4,14 +4,14 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject private var configuration = Configuration.shared
     @Environment(\.scenePhase) private var scenePhase
-    @ConfigStorage("threshold") private var swipeThreshold: Double = 1.0
+    @ConfigStorage("threshold", minimum: 0.1) private var swipeThreshold: Double = 1.0
     @ConfigStorage("wrap") private var wrapWorkspace: Bool = false
     @ConfigStorage("natural") private var naturalSwipe: Bool = true
     @ConfigStorage("skip-empty") private var skipEmpty: Bool = false
     @ConfigStorage("fingers") private var fingers: String = "Three"
     @ConfigStorage("multiSwipe") private var multiSwipeEnabled: Bool = true
     @ConfigStorage("maxSteps") private var maxSteps: Int = 5
-    @ConfigStorage("stepMultiplier") private var stepMultiplier: Double = 1.0
+    @ConfigStorage("stepMultiplier", minimum: 0.1) private var stepMultiplier: Double = 1.0
     @ConfigStorage("swipeUpOverview") private var swipeUpOverviewEnabled: Bool = true
     @ConfigStorage("swipeUpFingers") private var swipeUpFingers: String = "Three"
     @ConfigStorage("show-empty-workspaces") private var showEmptyWorkspaces: Bool = false

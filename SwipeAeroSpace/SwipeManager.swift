@@ -204,9 +204,8 @@ private final class GestureFocus {
 
 class SwipeManager {
     // user settings
-    @ConfigStorage("threshold") private var swipeThreshold: Double = 1.0
-    // Clamp to 0.1 so a zero/negative sensitivity can't produce a zero
-    // threshold — dividing by it would trap on inf/NaN.
+    @ConfigStorage("threshold", minimum: 0.1) private var swipeThreshold: Double = 1.0
+    // ConfigStorage clamps below 0.1 and non-finite values; keep a floor for Float conversion.
     private var internalThreshold: Float { max(Float(swipeThreshold), 0.1) * 0.05 }
     @ConfigStorage("wrap") private var wrapWorkspace: Bool = false
     @ConfigStorage("natural") private var naturalSwipe: Bool = true
@@ -214,7 +213,7 @@ class SwipeManager {
     @ConfigStorage("fingers") private var fingers: String = "Three"
     @ConfigStorage("multiSwipe") private var multiSwipeEnabled: Bool = true
     @ConfigStorage("maxSteps") private var maxSteps: Int = 5
-    @ConfigStorage("stepMultiplier") private var stepMultiplier: Double = 1.0
+    @ConfigStorage("stepMultiplier", minimum: 0.1) private var stepMultiplier: Double = 1.0
     @ConfigStorage("swipeUpOverview") private var swipeUpOverviewEnabled: Bool = true
     @ConfigStorage("swipeUpFingers") private var swipeUpFingers: String = "Three"
     @ConfigStorage("show-empty-workspaces") private var showEmptyWorkspaces: Bool = false

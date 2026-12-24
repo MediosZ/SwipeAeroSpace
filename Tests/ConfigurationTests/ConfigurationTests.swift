@@ -57,6 +57,30 @@ final class ConfigurationTests: XCTestCase {
                                      configuration: nextLaunch).wrappedValue, 2.5)
     }
 
+    func testMinimumClampsSavedValuesAndWrites() throws {
+        for invalid in [0.0, -2.0, Double.nan, Double.infinity] {
+            defaults.set(invalid, forKey: "stepMultiplier")
+            let config = Configuration(url: file)
+            let storage = ConfigStorage(wrappedValue: 1.0, "stepMultiplier", minimum: 0.1,
+                                        store: defaults, configuration: config)
+            XCTAssertEqual(storage.wrappedValue, 0.1)
+
+            storage.projectedValue.wrappedValue = -1
+            XCTAssertEqual(defaults.double(forKey: "stepMultiplier"), 0.1)
+            storage.projectedValue.wrappedValue = 2.5
+            XCTAssertEqual(storage.wrappedValue, 2.5)
+        }
+
+        let config = try load("stepMultiplier = 0.05")
+        let storage = ConfigStorage(wrappedValue: 1.0, "stepMultiplier", minimum: 0.1,
+                                    store: defaults, configuration: config)
+        XCTAssertEqual(storage.wrappedValue, 0.1)
+
+        let unclamped = ConfigStorage(wrappedValue: 1.0, "stepMultiplier",
+                                      store: defaults, configuration: config)
+        XCTAssertEqual(unclamped.wrappedValue, 0.05)
+    }
+
     func testAllSupportedKeysAndTOMLSyntax() throws {
         let values = try Configuration.parse("""
         # Quoted keys, literal strings, comments, and scientific notation are TOML.
