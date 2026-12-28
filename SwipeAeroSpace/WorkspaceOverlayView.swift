@@ -353,6 +353,9 @@ class OverlayPanelController {
     private var onPreviewCallback: ((String) -> Void)?
     private var typingTimeout: DispatchWorkItem?
     private var previewDebounce: DispatchWorkItem?
+    /// False when the event tap is listen-only and can't hold on to keys after
+    /// a live preview hands focus to another app.
+    var canInterceptKeys = false
     private let overlayState = OverlayState()
 
     func show(
@@ -363,6 +366,10 @@ class OverlayPanelController {
         onPreview: @escaping (String) -> Void,
         onRevert: @escaping () -> Void
     ) {
+        // Without key interception, a live preview would send the next keys to
+        // the previewed app. Skip previews then; click or Enter still switches.
+        let onPreview = canInterceptKeys ? onPreview : { _ in }
+        let onHoverEnd = canInterceptKeys ? onRevert : {}
         dismiss()
         isVisible = true
         overlayState.visible = false
@@ -394,7 +401,7 @@ class OverlayPanelController {
             onSelectWindow: selectWindowHandler,
             onPreview: onPreview,
             onDismiss: {
-                onRevert()
+                onHoverEnd()
             },
             overlayState: overlayState
         )
@@ -494,7 +501,9 @@ class OverlayPanelController {
 
         // Global monitor catches clicks/Escape when another app is focused
         globalMonitor = NSEvent.addGlobalMonitorForEvents(
-            matching: [.leftMouseDown, .rightMouseDown, .keyDown]
+            matching: canInterceptKeys
+                ? [.leftMouseDown, .rightMouseDown, .keyDown]
+                : [.leftMouseDown, .rightMouseDown]
         ) { [weak self] event in
             if event.type == .keyDown && event.keyCode == 53 {
                 self?.dismiss()

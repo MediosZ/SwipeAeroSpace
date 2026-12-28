@@ -28,7 +28,15 @@ There are two options:
 - You may right-click the app and click Open and click Open again, or you could goto `System Settings > Privacy & Security > Security` and select `Open Anyway`.
 - You could use `xattr -d com.apple.quarantine /path/to/SwipeAeroSpace.app` to remove the constraint.
 
-The app needs access to global trackpad events. Allow `SwipeAeroSpace` to control your computer in `System Settings > Privacy & Security > Accessibility`.
+The app needs to see trackpad gestures:
+
+1. Open SwipeAeroSpace. It stays in the menu bar while it waits for permission.
+2. Go to `System Settings > Privacy & Security > Input Monitoring` and turn on `SwipeAeroSpace`. If it isn't listed, add it with the + button.
+3. If macOS offers `Quit & Reopen`, accept it.
+
+If swipes stop after an update, remove `SwipeAeroSpace` from that list and add it again. macOS can treat the new version as a different app.
+
+Accessibility also works, but isn't needed for swipes. It adds live previews in the workspace overview. macOS 27.3 and later list it under `Privacy & Security > System & App Protection Override`, which allows far more than this app needs. Reopen the app after changing it.
 
 ## Build from source 
 
@@ -71,8 +79,9 @@ The `natural` and `wrap` settings apply to modifier gestures as well. Vertical
 ## Workspace Overview
 
 Swipe up to open a full-screen overview of all workspaces and their apps,
-grouped by monitor. Hovering a workspace previews it live, clicking jumps to
-it, and Escape or a swipe back down dismisses the overview. Empty workspaces
+grouped by monitor. Clicking a workspace jumps to it, and Escape or a swipe
+back down dismisses the overview. With Accessibility allowed, hovering or
+moving to a workspace also previews it live. Empty workspaces
 can be included via a setting, and the overview is also available from the
 menu bar.
 
