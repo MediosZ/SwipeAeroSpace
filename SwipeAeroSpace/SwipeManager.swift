@@ -184,6 +184,8 @@ public struct ServerAnswer: Codable, Sendable {
 
 class SocketInfo: ObservableObject {
     @Published var socketConnected: Bool = false
+    /// True while macOS lets the app see no gestures, so swipes can't work.
+    @Published var needsEventAccess: Bool = false
 }
 
 extension Result {
@@ -241,6 +243,7 @@ class SwipeManager {
     private var readBuffer = Data()
     private var protocolVersion: Int = 1
     private var heartbeatTimer: DispatchSourceTimer? = nil
+    private var accessTimer: Timer? = nil
     // AeroSpace answers in milliseconds. Without a limit, one request that
     // never gets an answer blocks workQueue forever and every later swipe
     // queues up behind it.
@@ -830,12 +833,56 @@ class SwipeManager {
         observeConfigShortcuts()
         applyConfigShortcuts()
         logger.info("SwipeManager start")
+        // The socket and shortcuts don't depend on event access.
+        connectSocket()
+        startHeartbeat()
+
+        let access = EventAccess.current
+        if access == .none {
+            logger.warning("No event access yet; swipes start once it is granted")
+            socketInfo.needsEventAccess = true
+            EventAccess.request()
+        } else {
+            startEventTap(access: access)
+        }
+        if eventTap == nil {
+            waitForEventAccess()
+        }
+    }
+
+    private func waitForEventAccess() {
+        accessTimer?.invalidate()
+        accessTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) {
+            [weak self] timer in
+            guard let self else {
+                timer.invalidate()
+                return
+            }
+            let access = EventAccess.current
+            guard access != .none else { return }
+            self.startEventTap(access: access)
+            // Keep trying if the tap couldn't be created yet.
+            guard self.eventTap != nil else { return }
+            timer.invalidate()
+            self.accessTimer = nil
+        }
+    }
+
+    private func startEventTap(access: EventAccess) {
+        guard eventTap == nil else { return }
+        // Swallowing keys for the overview needs a modifying tap, and so
+        // Accessibility. Otherwise watch gestures only.
+        let canInterceptKeys = access == .full
+        overlayController.canInterceptKeys = canInterceptKeys
+        var events = NSEvent.EventTypeMask.gesture.rawValue
+        if canInterceptKeys {
+            events |= NSEvent.EventTypeMask.keyDown.rawValue
+        }
         eventTap = CGEvent.tapCreate(
-            tap: .cghidEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: NSEvent.EventTypeMask.gesture.rawValue
-                | NSEvent.EventTypeMask.keyDown.rawValue,
+            tap: canInterceptKeys ? .cghidEventTap : .cgSessionEventTap,
+            place: canInterceptKeys ? .headInsertEventTap : .tailAppendEventTap,
+            options: canInterceptKeys ? .defaultTap : .listenOnly,
+            eventsOfInterest: events,
             callback: { proxy, type, cgEvent, me in
                 let wrapper = Unmanaged<SwipeManager>.fromOpaque(me!)
                     .takeUnretainedValue()
@@ -847,22 +894,21 @@ class SwipeManager {
             },
             userInfo: Unmanaged.passUnretained(self).toOpaque()
         )
-        if eventTap == nil {
+        guard let eventTap else {
             logger.error("SwipeManager couldn't create event tap")
             return
         }
 
         let runLoopSource = CFMachPortCreateRunLoopSource(nil, eventTap, 0)
         CFRunLoopAddSource(
-            CFRunLoopGetCurrent(),
+            CFRunLoopGetMain(),
             runLoopSource,
             CFRunLoopMode.commonModes
         )
-        CGEvent.tapEnable(tap: eventTap!, enable: true)
+        CGEvent.tapEnable(tap: eventTap, enable: true)
         touchDeviceRecovery.start()
-
-        connectSocket()
-        startHeartbeat()
+        socketInfo.needsEventAccess = false
+        logger.info("event tap started, listen-only: \(!canInterceptKeys)")
     }
 
     /// Periodically probe the daemon so a restarted or quit AeroSpace is
@@ -901,6 +947,8 @@ class SwipeManager {
         configObserver = nil
         configShortcutRegistry.removeAll()
         logger.info("stop the app")
+        accessTimer?.invalidate()
+        accessTimer = nil
         touchDeviceRecovery.stop()
         heartbeatTimer?.cancel()
         heartbeatTimer = nil

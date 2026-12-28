@@ -18,18 +18,17 @@ struct SettingsButton: View {
     }
 }
 
-func checkAccessibilityPermissions() {
-    let options = [
-        kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
-    ]
-    if !AXIsProcessTrustedWithOptions(options as CFDictionary) {
-        _ = try? Process.run(
-            URL(filePath: "/usr/bin/tccutil"),
-            arguments: [
-                "reset", "Accessibility", "club.mediosz.SwipeAeroSpace",
-            ]
-        )
-        NSApplication.shared.terminate(nil)
+/// Shown only while swipes can't work, so a missing permission is visible.
+struct EventAccessMenuItem: View {
+    @ObservedObject var socketInfo: SocketInfo
+
+    var body: some View {
+        if socketInfo.needsEventAccess {
+            Button("Turn On Input Monitoring for Swipes…") {
+                EventAccess.openSettings()
+            }
+            Divider()
+        }
     }
 }
 
@@ -40,7 +39,6 @@ struct SwipeAeroSpaceApp: App {
     @State var swipeManager = SwipeManager()
 
     init() {
-        checkAccessibilityPermissions()
         swipeManager.start()
     }
 
@@ -50,6 +48,7 @@ struct SwipeAeroSpaceApp: App {
             image: "MenubarIcon",
             isInserted: $menuBarExtraIsInserted
         ) {
+            EventAccessMenuItem(socketInfo: swipeManager.socketInfo)
             Button("Workspace Overview") {
                 swipeManager.showWorkspaceOverview()
             }
